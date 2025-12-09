@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Adaptive Assist SRAM — GANESAN S</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<!-- apply saved theme early -->
+<script>
+  (function(){
+    try {
+      const s = localStorage.getItem('theme');
+      if (s === 'dark') document.documentElement.classList.add('dark');
+      else if (s === 'light') document.documentElement.classList.remove('dark');
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
+    } catch(e){}
+  })();
+</script>
+
+<style>
+:root{
+  --bg:#ffffff; --page-bg:#f1f7fb; --muted:#6b7280; --text:#0f1724;
+  --accent:#06b6d4; --accent-2:#60a5fa; --card-border:#e6e9ef;
+  --glass:rgba(6,182,212,0.06); --radius:14px; --shadow:0 10px 30px rgba(16,24,40,0.06);
+  --button-text:#022; --footer:#6b7280;
+  --glass-2: rgba(96,165,250,0.06);
+}
+:root.dark, .dark {
+  --bg:#05151d; --page-bg:#02121a; --muted:#98a6b2; --text:#eaf6f8;
+  --accent:#2dd4bf; --accent-2:#60a5fa; --card-border:rgba(255,255,255,0.04);
+  --glass:rgba(45,212,191,0.06); --shadow:0 12px 36px rgba(0,0,0,0.6);
+  --button-text:#042023; --footer:#9aa6b2; --glass-2: rgba(45,212,191,0.06);
+}
+
+/* Reset + base */
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto;
+  background:linear-gradient(180deg,var(--page-bg),var(--bg));
+  color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45;padding:28px 0;
+}
+.page{max-width:1200px;margin:0 auto;padding:28px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{font-weight:800;font-size:1.05rem}
+.header-actions{display:flex;gap:10px;align-items:center}
+
+/* back / nav */
+.back{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--card-border);color:var(--muted);text-decoration:none;box-shadow:0 2px 8px rgba(16,24,40,0.04)}
+
+/* theme toggle */
+.theme-toggle{display:inline-flex;align-items:center;gap:8px;padding:8px;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--muted);cursor:pointer}
+.theme-icon{width:18px;height:18px;display:inline-block;opacity:0.95}
+
+/* layout grid */
+.grid{display:grid;grid-template-columns:1fr 380px;gap:22px;align-items:start}
+@media (max-width:1024px){ .grid{grid-template-columns:1fr} }
+
+/* cards */
+.card{
+  background:var(--bg);
+  border-radius:var(--radius);
+  border:1px solid var(--card-border);
+  padding:18px;
+  box-shadow:var(--shadow);
+  transition:transform .22s ease, box-shadow .22s ease;
+}
+.card:focus-within, .card:hover { transform: translateY(-6px); box-shadow:0 24px 60px rgba(2,6,23,0.08); outline: none; }
+
+/* hero */
+.kicker{display:inline-block;padding:6px 10px;border-radius:999px;background:var(--glass);color:var(--accent);font-weight:700;font-size:0.85rem}
+.h-title{font-size:1.6rem;font-weight:800;margin:10px 0 6px}
+.lead{color:var(--muted);margin-bottom:12px}
+.cta{display:inline-block;padding:10px 14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:var(--button-text);font-weight:700;text-decoration:none}
+.small-chip{display:inline-block;padding:6px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--card-border);color:var(--muted);font-weight:700}
+
+/* hero graphics */
+.hero-graphic{display:flex;gap:14px;align-items:center}
+.hero-svg{width:240px;height:140px;flex-shrink:0}
+
+/* decorative floating badges */
+.float-badge{
+  position:absolute;right:18px;top:-24px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;padding:10px 12px;border-radius:999px;font-weight:800;box-shadow:0 12px 30px rgba(6,182,212,0.12);
+  transform:translateY(-6px);
+  animation:pop 1.4s ease-in-out infinite;
+}
+@keyframes pop{0%{transform:translateY(-6px)}50%{transform:translateY(0)}100%{transform:translateY(-6px)}}
+
+/* tabbed techniques */
+.tabs{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.tab{padding:8px 12px;border-radius:10px;background:transparent;border:1px solid var(--card-border);cursor:pointer;color:var(--muted);font-weight:700}
+.tab[data-active="true"]{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:var(--button-text);box-shadow:0 10px 30px rgba(6,182,212,0.08)}
+
+/* technique content */
+.tech-content{margin-top:12px;border-radius:10px;padding:14px;background:linear-gradient(180deg, rgba(6,182,212,0.04), transparent);border:1px dashed rgba(6,182,212,0.06)}
+
+/* mini cards area */
+.mini-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+@media (max-width:900px){ .mini-cards{grid-template-columns:repeat(2,1fr)} }
+.mini{padding:12px;border-radius:12px;background:linear-gradient(180deg, #fff, #fbfeff);box-shadow:var(--shadow);display:flex;gap:12px;align-items:center}
+.mini .icon{width:48px;height:48;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:white;font-weight:800}
+.icon-a{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.icon-b{background:linear-gradient(90deg,#f97316,#fb923c)}
+.icon-c{background:linear-gradient(90deg,#8b5cf6,#a78bfa)}
+
+/* timeline */
+.timeline{margin-top:14px}
+.item{display:flex;gap:12px;padding:12px 0;border-bottom:1px dashed rgba(0,0,0,0.04)}
+.item:last-child{border-bottom:none}
+.dot{width:12px;height:12px;border-radius:3px;background:var(--accent);margin-top:6px}
+.meta{color:var(--muted);font-size:0.95rem}
+
+/* pseudocode box with copy button */
+.codebox{background:linear-gradient(180deg,#071227, #0b1220);color:#e6eef6;padding:12px;border-radius:10px;font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace;font-size:0.92rem;white-space:pre-wrap;position:relative}
+.copy-btn{position:absolute;right:10px;top:10px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.06);color:#fff;cursor:pointer}
+
+/* poster button */
+.poster-row{display:flex;gap:8px;align-items:center;margin-top:12px}
+.poster{padding:8px 12px;border-radius:10px;background:linear-gradient(90deg,#f97316,#fb923c);color:white;font-weight:700;text-decoration:none}
+
+/* reveal helpers */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity 640ms cubic-bezier(.2,.9,.2,1),transform 640ms cubic-bezier(.2,.9,.2,1);visibility:hidden}
+.reveal.in-view{opacity:1;transform:none;visibility:visible}
+.reveal[data-direction="left"]{transform:translateX(-18px)}
+.reveal[data-direction="right"]{transform:translateX(18px)}
+@media (prefers-reduced-motion: reduce){ .reveal{transition:none;opacity:1;transform:none;visibility:visible;}}
+
+/* small responsive tweaks */
+@media (max-width:640px){
+  .mini-cards{grid-template-columns:1fr}
+  .hero-svg{display:none}
+  .float-badge{display:none}
+}
+</style>
+</head>
+<body>
+  <div class="page">
+    <header class="header reveal" data-delay="0.03s">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="brand">GANESAN S — SRAM Assist Research</div>
+      </div>
+
+      <div class="header-actions">
+        <div class="reveal" data-delay="0.05s">
+          <button id="themeToggle" class="theme-toggle" aria-pressed="false" title="Toggle theme">
+            <svg id="iconSun" class="theme-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2"><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></g></svg>
+            <svg id="iconMoon" class="theme-icon" viewBox="0 0 24 24" fill="none" style="display:none"><path d="M21 12.8A9 9 0 1111.2 3 7 7 0 0021 12.8z" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <a class="back reveal" href="page.html" title="Back to home">← Home</a>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- Left: main content -->
+      <section>
+        <!-- HERO card -->
+        <section class="card reveal" data-delay="0.08s">
+          <div style="position:relative">
+            <div class="float-badge reveal" data-delay="0.09s">45nm • 13T / 14T</div>
+
+            <div style="display:flex;align-items:center;gap:18px" class="hero-graphic">
+              <div style="flex:1">
+                <div class="kicker">Research — VLSI</div>
+                <h1 class="h-title">Adaptive Assist Techniques for SRAM: AWL • NBWA • DDCA</h1>
+                <p class="lead">Adaptive voltage & column assists to improve stability, power and performance of 13T/14T SRAM at near-threshold operation.</p>
+
+                <div style="display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap">
+                  <a class="cta" href="#methodology">View methodology</a>
+                  <a class="btn-ghost" href="#novelty">Why it's novel</a>
+                  <div class="small-chip">PVT-aware</div>
+                </div>
+              </div>
+
+              <!-- illustrative svg -->
+              <svg class="hero-svg" viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" role="img">
+                <defs>
+                  <linearGradient id="gA" x1="0" x2="1"><stop offset="0" stop-color="#06b6d4"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
+                </defs>
+                <rect x="10" y="20" width="220" height="120" rx="12" fill="#f8fdff" stroke="#e6eef6"/>
+                <g transform="translate(70,60)">
+                  <rect x="0" y="0" width="68" height="36" rx="6" fill="url(#gA)" opacity="0.14"/>
+                  <rect x="76" y="0" width="68" height="36" rx="6" fill="#f1f8ff"/>
+                  <path d="M10 50 C 10 30, 40 30, 40 10" stroke="#10b981" stroke-width="3" fill="none"/>
+                </g>
+                <g transform="translate(240,40)" fill="#111827" opacity="0.08">
+                  <rect x="0" y="0" width="56" height="12" rx="4"/>
+                  <rect x="0" y="22" width="56" height="12" rx="4"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- mini cards -->
+          <div class="mini-cards" style="margin-top:14px">
+            <div class="mini">
+              <div class="icon icon-a">ΔV</div>
+              <div><strong>AWL</strong><div class="meta">Dynamic word-line voltage control</div></div>
+            </div>
+            <div class="mini">
+              <div class="icon icon-b">−BL</div>
+              <div><strong>NBWA</strong><div class="meta">Negative bit-line write assist</div></div>
+            </div>
+            <div class="mini">
+              <div class="icon icon-c">DD</div>
+              <div><strong>DDCA</strong><div class="meta">Data-dependent column assist</div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Problem statement -->
+        <section class="card reveal" data-delay="0.12s" id="problem">
+          <h2 style="margin:0 0 8px">Problem statement</h2>
+          <p class="small">As V<sub>DD</sub> scales down and process corners widen, 6T SRAM becomes unreliable. Key problems:</p>
+          <table class="table" style="margin-top:10px">
+            <thead><tr><th>Problem</th><th>Effect</th></tr></thead>
+            <tbody>
+              <tr><td>PVT variations</td><td>Read/write failures</td></tr>
+              <tr><td>Low V<sub>DD</sub></td><td>Reduced noise margin</td></tr>
+              <tr><td>High transistor-count cells</td><td>High area & power</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Techniques (tabs) -->
+        <section class="card reveal" data-delay="0.16s">
+          <h2 style="margin:0 0 8px">Adaptive techniques</h2>
+
+          <div class="tabs" role="tablist" aria-label="Assist techniques">
+            <button class="tab" role="tab" data-tech="awl" aria-selected="true">AWL</button>
+            <button class="tab" role="tab" data-tech="nbwa" aria-selected="false">NBWA</button>
+            <button class="tab" role="tab" data-tech="ddca" aria-selected="false">DDCA</button>
+          </div>
+
+          <div id="tech-awl" class="tech-content reveal in-view" data-direction="right" role="tabpanel" tabindex="0" aria-hidden="false" style="margin-top:12px">
+            <h3 style="margin:0 0 6px">Adaptive Word-Line (AWL)</h3>
+            <p class="small">AWL dynamically sets the word-line drive depending on operation: read, write or standby. This reduces read disturbance and improves RSNM at low V<sub>DD</sub>.</p>
+            <ul class="small">
+              <li>Mode-aware WL boost / reduce</li>
+              <li>Prevents read-induced flips</li>
+              <li>Low overhead assist driver</li>
+            </ul>
+          </div>
+
+          <div id="tech-nbwa" class="tech-content reveal" data-direction="right" role="tabpanel" tabindex="-1" aria-hidden="true" style="display:none">
+            <h3 style="margin:0 0 6px">Negative Bit-Line Write Assist (NBWA)</h3>
+            <p class="small">During write, driving the bit-line slightly negative increases write window and reduces write delay — enabling reliable writes at near-threshold voltages.</p>
+            <ul class="small">
+              <li>Stronger overwrite capability</li>
+              <li>Lower write energy per operation</li>
+            </ul>
+          </div>
+
+          <div id="tech-ddca" class="tech-content reveal" data-direction="right" role="tabpanel" tabindex="-1" aria-hidden="true" style="display:none">
+            <h3 style="margin:0 0 6px">Data-Dependent Column Assist (DDCA)</h3>
+            <p class="small">Activate only needed bit-line columns during read — reduces switching and read power, especially for wide-word arrays.</p>
+            <ul class="small">
+              <li>Column gating logic</li>
+              <li>Scales well to wide words & large arrays</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- methodology -->
+        <section id="methodology" class="card reveal" data-delay="0.20s">
+          <h2 style="margin:0 0 8px">Methodology (VLSI research flow)</h2>
+          <ol class="small">
+            <li>SRAM cell design: 13T/14T schematics + assist circuits</li>
+            <li>Integrate AWL, NBWA, DDCA into array architecture</li>
+            <li>Simulate in Cadence Virtuoso / Tanner at 45nm</li>
+            <li>Measure RSNM/WSNM, power, delay, area across PVT corners</li>
+            <li>Benchmark vs 6T & 14T</li>
+          </ol>
+
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            <div class="small-chip">Cadence</div>
+            <div class="small-chip">SPICE corners</div>
+            <div class="small-chip">PVT</div>
+          </div>
+        </section>
+
+        <!-- expected results -->
+        <section class="card reveal" data-delay="0.24s">
+          <h2 style="margin:0 0 8px">Expected results</h2>
+          <table class="table">
+            <thead><tr><th>Metric</th><th>Predicted improvement</th></tr></thead>
+            <tbody>
+              <tr><td>Write power</td><td>20–40% reduction</td></tr>
+              <tr><td>RSNM</td><td>10–15% improvement</td></tr>
+              <tr><td>Read power</td><td>Reduced by DDCA</td></tr>
+            </tbody>
+          </table>
+
+          <div class="poster-row">
+            <a class="poster" href="poster_sram.pdf" download>Download poster (A4)</a>
+            <a class="btn-ghost" href="#" onclick="alert('Placeholder: generate SPICE netlist block')">Request SPICE notes</a>
+          </div>
+        </section>
+
+        <!-- pseudocode with copy -->
+        <section class="card reveal" data-delay="0.28s">
+          <h2 style="margin:0 0 8px">Pseudocode (Assist controller)</h2>
+
+          <div class="codebox" id="codeBlock">
+<code>// Assist controller (pseudocode)
+loop {
+  sample = read_cells()
+  if (op == READ) {
+    apply_AWL(mode=READ)
+    selected_cols = ddca_select(sample.addresses)
+    data = sense(selected_cols)
+  } else if (op == WRITE) {
+    apply_AWL(mode=WRITE)
+    drive_bitline(negative=true)   // NBWA
+    latch_data()
+  } else {
+    power_manage()
+  }
+  log_metrics()
+  wait(poll_interval)
+}</code>
+            <button class="copy-btn" id="copyCode" title="Copy pseudocode">Copy</button>
+          </div>
+        </section>
+      </section>
+
+      <!-- Right: aside -->
+      <aside>
+        <div class="card reveal" data-delay="0.32s">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div><div class="small">Project</div><div style="font-weight:800">Adaptive Assist SRAM</div></div>
+            <div style="text-align:right"><div class="small">Node</div><div style="font-weight:700">45 nm</div></div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="small">Quick metrics</div>
+            <div style="display:flex;gap:12px;margin-top:8px">
+              <div style="flex:1">
+                <div style="font-weight:800">10–15%</div>
+                <div class="meta">RSNM gain</div>
+              </div>
+              <div style="flex:1">
+                <div style="font-weight:800">20–40%</div>
+                <div class="meta">Write Pwr ↓</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="small">References</div>
+            <ul class="small" style="margin-top:8px">
+              <li>SRAM assist literature (select papers)</li>
+              <li>Cadence application notes</li>
+              <li>Near-threshold design guides</li>
+            </ul>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="small">Download</div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <a class="btn-ghost" href="report_sram.pdf" download>Full report</a>
+              <a class="btn-ghost" href="slides_sram.pdf" download>Slides</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card reveal" data-delay="0.36s" style="margin-top:14px">
+          <h3 style="margin:0 0 8px">Demo & extras</h3>
+          <p class="small">I can add:</p>
+          <ul class="small">
+            <li>SPICE netlist with corner scripts</li>
+            <li>Cadence runbook & testbench notes</li>
+            <li>Waveform GIFs and printable poster</li>
+          </ul>
+          <div style="margin-top:10px">
+            <a class="cta" href="#" onclick="alert('Placeholder: will add waveform images')">Add waveforms</a>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer style="text-align:center;margin-top:18px;color:var(--footer)">
+      © <span id="yr"></span> GANESAN S — Adaptive SRAM Research
+    </footer>
+  </div>
+
+<script>
+/* set year */
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* Theme toggle logic (mirrors earlier pages) */
+(function(){
+  const toggle = document.getElementById('themeToggle');
+  const iconSun = document.getElementById('iconSun');
+  const iconMoon = document.getElementById('iconMoon');
+  function setIcons(){
+    const dark = document.documentElement.classList.contains('dark');
+    if(iconSun) iconSun.style.display = dark ? 'none' : 'inline-block';
+    if(iconMoon) iconMoon.style.display = dark ? 'inline-block' : 'none';
+    if(toggle) toggle.setAttribute('aria-pressed', dark ? 'true' : 'false');
+  }
+  setIcons();
+  if(!toggle) return;
+  toggle.addEventListener('click', ()=>{
+    const dark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch(e){}
+    setIcons();
+  });
+  toggle.addEventListener('keydown', (e)=> { if(e.key==='Enter' || e.key===' ') { e.preventDefault(); toggle.click(); }});
+})();
+
+/* Tabs behaviour */
+(function(){
+  const tabs = document.querySelectorAll('.tab');
+  const panels = { awl: document.getElementById('tech-awl'), nbwa: document.getElementById('tech-nbwa'), ddca: document.getElementById('tech-ddca') };
+  tabs.forEach(tab=>{
+    tab.addEventListener('click', ()=>{
+      tabs.forEach(t=>{ t.dataset.active = 'false'; t.setAttribute('aria-selected','false'); });
+      tab.dataset.active = 'true'; tab.setAttribute('aria-selected','true');
+      const key = tab.dataset.tech;
+      // show/hide panels
+      Object.keys(panels).forEach(k=>{
+        if(k === key){ panels[k].style.display = 'block'; panels[k].setAttribute('aria-hidden','false'); panels[k].classList.add('in-view'); }
+        else { panels[k].style.display = 'none'; panels[k].setAttribute('aria-hidden','true'); panels[k].classList.remove('in-view'); }
+      });
+    });
+    // keyboard support
+    tab.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault();
+        const arr = Array.from(tabs);
+        const idx = arr.indexOf(tab);
+        const next = e.key === 'ArrowRight' ? arr[(idx+1)%arr.length] : arr[(idx-1+arr.length)%arr.length];
+        next.focus(); next.click();
+      }
+    });
+  });
+})();
+
+/* copy pseudocode */
+document.getElementById('copyCode').addEventListener('click', function(){
+  const txt = document.getElementById('codeBlock').innerText;
+  navigator.clipboard?.writeText(txt).then(()=> {
+    const old = this.textContent;
+    this.textContent = 'Copied';
+    setTimeout(()=> this.textContent = old, 1200);
+  }).catch(()=> alert('Copy failed — select and Ctrl+C'));
+});
+
+/* IntersectionObserver reveal */
+(function(){
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(prefersReduced) { document.querySelectorAll('.reveal').forEach(el=>el.classList.add('in-view')); return; }
+  const opts = { root:null, rootMargin:'0px 0px -8% 0px', threshold: 0.08 };
+  const cb = (entries, obs)=> {
+    entries.forEach(entry=>{
+      if(entry.isIntersecting){ const el = entry.target;
+        const d = el.dataset.delay; if(d) el.style.transitionDelay = d;
+        el.classList.add('in-view'); obs.unobserve(el);
+      }
+    });
+  };
+  const obs = new IntersectionObserver(cb, opts);
+  document.querySelectorAll('.reveal').forEach(el=>{ el.style.willChange='opacity, transform'; obs.observe(el); });
+})();
+</script>
+</body>
+</html>
